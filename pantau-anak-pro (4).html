@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pantau Anak Pro - Panel Orang Tua</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background: #0f172a; color: #f8fafc; min-height: 100vh; padding: 16px; }
+        .container { max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+        header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 12px; }
+        header h1 { font-size: 18px; color: #34d399; font-weight: 700; }
+        .badge { font-size: 11px; padding: 4px 10px; border-radius: 999px; background: #1e293b; color: #facc15; font-weight: 600; }
+        .badge.connected { background: #064e3b; color: #6ee7b7; }
+        .card { background: #1e293b; border-radius: 14px; padding: 16px; border: 1px solid #334155; }
+        .card-title { font-size: 13px; color: #94a3b8; margin-bottom: 10px; font-weight: 600; display: block; }
+        .row { display: flex; gap: 8px; }
+        input { width: 100%; background: #0f172a; border: 1px solid #475569; color: #fff; padding: 10px 12px; border-radius: 10px; font-size: 14px; outline: none; }
+        input:focus { border-color: #34d399; }
+        .code-input { text-align: center; font-family: monospace; font-size: 18px; letter-spacing: 4px; font-weight: bold; }
+        button { border: none; border-radius: 10px; padding: 11px 16px; font-weight: 700; font-size: 14px; cursor: pointer; transition: opacity 0.2s; color: #fff; }
+        button:active { opacity: 0.8; }
+        .btn-primary { background: #10b981; white-space: nowrap; }
+        .btn-lock { background: #e11d48; width: 100%; padding: 14px; font-size: 15px; }
+        .btn-unlock { background: #059669; width: 100%; padding: 14px; font-size: 15px; }
+        .btn-blue { background: #2563eb; white-space: nowrap; }
+        .btn-secondary { background: #334155; width: 100%; margin-top: 8px; display: block; text-align: center; text-decoration: none; color: #34d399; padding: 10px; border-radius: 10px; font-size: 13px; font-weight: 600; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .stat-val { font-size: 22px; font-weight: 800; margin-top: 4px; }
+        .text-blue { color: #60a5fa; }
+        .text-green { color: #34d399; }
+        .text-red { color: #fb7185; }
+        .hidden { display: none !important; }
+        .info-note { font-size: 12px; color: #94a3b8; line-height: 1.5; }
+        .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+        .tab { flex: 1; background: #0f172a; padding: 8px; border-radius: 8px; font-size: 12px; text-align: center; cursor: pointer; border: 1px solid #334155; color: #94a3b8; }
+        .tab.active { background: #10b981; color: #0f172a; font-weight: 700; border-color: #10b981; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🛡️ Pantau Anak Pro</h1>
+            <span id="status-koneksi" class="badge">Siap Dihubungkan</span>
+        </header>
+
+        <!-- Konfigurasi Koneksi -->
+        <div class="card">
+            <span class="card-title">1. Mode Koneksi & Kode Anak</span>
+            <div class="tabs">
+                <div id="tab-local" class="tab active" onclick="setMode('local')">Mode Simulasi Lokal (Langsung Pakai)</div>
+                <div id="tab-cloud" class="tab" onclick="setMode('cloud')">Mode Online (Firebase URL)</div>
+            </div>
+            
+            <div id="cloud-config" class="hidden" style="margin-bottom: 10px;">
+                <input type="url" id="firebase-url" placeholder="https://nama-proyek-default-rtdb.firebaseio.com">
+                <p class="info-note" style="margin-top:4px;">Tempel URL Realtime Database Firebase Anda di atas (tanpa / di akhir).</p>
+            </div>
+
+            <div class="row">
+                <input type="text" id="pair-code" class="code-input" placeholder="123456" maxlength="6">
+                <button class="btn-primary" onclick="hubungkanAnak()">Hubungkan</button>
+            </div>
+            <p class="info-note" style="margin-top: 8px;">Masukkan 6 digit kode yang muncul di aplikasi <b>pantau-anak-kids.html</b> pada HP anak.</p>
+        </div>
+
+        <!-- Dashboard Kontrol -->
+        <div id="dashboard" class="hidden" style="display: flex; flex-direction: column; gap: 14px;">
+            <div class="grid-2">
+                <div class="card">
+                    <span class="card-title">🔋 Baterai Anak</span>
+                    <div id="baterai-anak" class="stat-val text-blue">--%</div>
+                </div>
+                <div class="card">
+                    <span class="card-title">📱 Status Layar</span>
+                    <div id="status-layar" class="stat-val text-green">Aktif</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <span class="card-title">2. Kontrol Jarak Jauh</span>
+                <button id="btn-kunci" class="btn-lock" onclick="toggleKunci()">🔒 Kunci HP Anak Sekarang</button>
+                
+                <div class="row" style="margin-top: 12px;">
+                    <input type="text" id="pesan-ortu" placeholder="Kirim pesan ke layar anak...">
+                    <button class="btn-blue" onclick="kirimPesan()">Kirim</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <span class="card-title" style="margin:0;">📍 Lokasi GPS Anak</span>
+                    <span id="waktu-lokasi" style="font-size:11px; color:#94a3b8;">-</span>
+                </div>
+                <div id="koordinat" style="font-family:monospace; font-size:13px; color:#cbd5e1;">Menunggu sinyal GPS dari perangkat anak...</div>
+                <a id="link-maps" href="#" target="_blank" class="btn-secondary">Buka Lokasi di Google Maps ↗</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let mode = 'local';
+        let activeCode = '';
+        let isLocked = false;
+        let pollTimer = null;
+
+        // Muat pengaturan tersimpan
+        const savedUrl = localStorage.getItem('parent_fb_url');
+        if (savedUrl) document.getElementById('firebase-url').value = savedUrl;
+
+        function setMode(newMode) {
+            mode = newMode;
+            document.getElementById('tab-local').classList.toggle('active', mode === 'local');
+            document.getElementById('tab-cloud').classList.toggle('active', mode === 'cloud');
+            document.getElementById('cloud-config').classList.toggle('hidden', mode === 'local');
+        }
+
+        function getBaseUrl() {
+            const url = document.getElementById('firebase-url').value.trim().replace(/\/$/, '');
+            if (url) localStorage.setItem('parent_fb_url', url);
+            return url;
+        }
+
+        async function readDeviceData(code) {
+            if (mode === 'local') {
+                const raw = localStorage.getItem('pantau_device_' + code);
+                return raw ? JSON.parse(raw) : null;
+            } else {
+                const base = getBaseUrl();
+                if (!base) return null;
+                const res = await fetch(`${base}/devices/${code}.json`);
+                return await res.json();
+            }
+        }
+
+        async function writeDeviceData(code, patch) {
+            if (mode === 'local') {
+                const current = (await readDeviceData(code)) || {};
+                const updated = { ...current, ...patch };
+                localStorage.setItem('pantau_device_' + code, JSON.stringify(updated));
+                updateUI(updated);
+            } else {
+                const base = getBaseUrl();
+                if (!base) return alert("Masukkan URL Firebase Realtime Database terlebih dahulu.");
+                await fetch(`${base}/devices/${code}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(patch)
+                });
+                const updated = await readDeviceData(code);
+                updateUI(updated);
+            }
+        }
+
+        function updateUI(data) {
+            if (!data) return;
+            if (data.battery !== undefined) {
+                document.getElementById('baterai-anak').innerText = data.battery + '%';
+            }
+            isLocked = Boolean(data.locked);
+            const btnKunci = document.getElementById('btn-kunci');
+            const statusLayar = document.getElementById('status-layar');
+            if (isLocked) {
+                btnKunci.innerText = '🔓 Buka Kunci HP Anak';
+                btnKunci.className = 'btn-unlock';
+                statusLayar.innerText = 'TERKUNCI';
+                statusLayar.className = 'stat-val text-red';
+            } else {
+                btnKunci.innerText = '🔒 Kunci HP Anak Sekarang';
+                btnKunci.className = 'btn-lock';
+                statusLayar.innerText = 'Aktif';
+                statusLayar.className = 'stat-val text-green';
+            }
+            if (data.location && data.location.lat) {
+                const { lat, lng, time } = data.location;
+                document.getElementById('koordinat').innerText = `Lat: ${lat.toFixed(5)}, Lng: ${lng.toFixed(5)}`;
+                document.getElementById('waktu-lokasi').innerText = time || 'Baru saja';
+                document.getElementById('link-maps').href = `https://www.google.com/maps?q=${lat},${lng}`;
+            }
+        }
+
+        async function hubungkanAnak() {
+            const code = document.getElementById('pair-code').value.trim();
+            if (code.length < 4) return alert('Masukkan 6 digit kode perangkat anak.');
+            if (mode === 'cloud' && !getBaseUrl()) return alert('Masukkan URL Firebase terlebih dahulu.');
+
+            activeCode = code;
+            document.getElementById('dashboard').classList.remove('hidden');
+            const badge = document.getElementById('status-koneksi');
+            badge.innerText = 'Terhubung: ' + code;
+            badge.classList.add('connected');
+
+            if (pollTimer) clearInterval(pollTimer);
+            const sync = async () => {
+                try {
+                    const data = await readDeviceData(activeCode);
+                    updateUI(data);
+                } catch (e) {
+                    console.error(e);
+                }
+            };
+            await sync();
+            pollTimer = setInterval(sync, 2500);
+        }
+
+        function toggleKunci() {
+            if (!activeCode) return;
+            writeDeviceData(activeCode, { locked: !isLocked });
+        }
+
+        function kirimPesan() {
+            const input = document.getElementById('pesan-ortu');
+            const msg = input.value.trim();
+            if (!activeCode || !msg) return;
+            writeDeviceData(activeCode, { message: msg, messageTime: new Date().toLocaleTimeString('id-ID') });
+            input.value = '';
+            alert('Pesan terkirim ke layar anak.');
+        }
+    </script>
+</body>
+</html>
